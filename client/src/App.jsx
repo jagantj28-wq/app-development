@@ -290,19 +290,6 @@ export default function App() {
     }
   };
 
-  const handleLoadExample = async (preset) => {
-    try {
-      const res = await api.loadExamplePreset(preset);
-      setProfiles((prev) => [res.profile, ...prev]);
-      setActiveProfile(res.profile);
-      setDirty(false);
-      refreshInboxAndVersions(res.profile.id);
-      notify(`Loaded "${preset}" example template.`);
-    } catch (err) {
-      notify(err.message);
-    }
-  };
-
   const handleDuplicate = async () => {
     if (!activeProfile) return;
     try {
@@ -476,7 +463,6 @@ export default function App() {
         onSelectProfile={handleSelectProfile}
         onNewBlank={handleNewBlank}
         onDuplicate={handleDuplicate}
-        onLoadExample={handleLoadExample}
         activeView={activeView}
         onChangeView={setActiveView}
         onOpenAiModal={() => setAiModalOpen(true)}
@@ -623,6 +609,10 @@ export default function App() {
           <span>{toast}</span>
         </div>
       ) : null}
+
+      <footer style={{ textAlign: 'center', padding: '0.85rem 1.25rem 1.35rem', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+        © 2026 FolioForge AI · Built by <strong>Jagan T Jiju</strong>
+      </footer>
     </div>
   );
 }

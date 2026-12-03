@@ -59,8 +59,8 @@ function extractMatch(text, regex) {
 
 function detectName(prompt) {
   const patterns = [
-    /(?:my name is|i am|i'm|this is)\s+([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){0,2})/i,
-    /^name:\s*([A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){0,2})/im
+    /(?:my name is|i am|i'm|this is)\s+([A-Z][a-zA-Z.'-]*(?:\s+[A-Z][a-zA-Z.'-]*){0,3})/i,
+    /^name:\s*([A-Z][a-zA-Z.'-]*(?:\s+[A-Z][a-zA-Z.'-]*){0,3})/im
   ];
   const nonNames = new Set([
     'a', 'an', 'the', 'looking', 'currently', 'building', 'software', 'senior',

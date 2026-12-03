@@ -29,7 +29,7 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        fullName: 'Jagan T',
+        fullName: 'Jagan T Jiju',
         email: 'jagan@example.dev',
         password: 'StrongPass!2026'
       })
@@ -42,43 +42,48 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
     const meRes = await fetch(`${baseUrl}/api/auth/me`, { headers: { Cookie: cookie } });
     assert.equal(meRes.status, 200);
     const meJson = await meRes.json();
-    assert.equal(meJson.user.email, 'jagan@example.dev');
+    assert.equal(meJson.user.fullName, 'Jagan T Jiju');
 
-    // 4. User starts with their own personal starter profile
-    const listRes = await fetch(`${baseUrl}/api/profiles`, { headers: { Cookie: cookie } });
+    // 4. Logout and sign back in via /api/auth/login
+    const logoutRes1 = await fetch(`${baseUrl}/api/auth/logout`, { method: 'POST', headers: { Cookie: cookie } });
+    assert.equal(logoutRes1.status, 200);
+
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'jagan@example.dev', password: 'StrongPass!2026' })
+    });
+    assert.equal(loginRes.status, 200);
+    const loginCookie = loginRes.headers.get('set-cookie').split(';')[0];
+
+    // 5. User starts with their own personal starter profile
+    const listRes = await fetch(`${baseUrl}/api/profiles`, { headers: { Cookie: loginCookie } });
     assert.equal(listRes.status, 200);
     const listJson = await listRes.json();
     assert.equal(listJson.profiles.length, 1);
-    assert.equal(listJson.profiles[0].data.personal.fullName, 'Jagan T');
+    assert.equal(listJson.profiles[0].data.personal.fullName, 'Jagan T Jiju');
     assert.equal(listJson.profiles[0].data.personal.email, 'jagan@example.dev');
-
-    // 5. Load a basic example preset
-    const exRes = await fetch(`${baseUrl}/api/profiles/example/basic`, {
-      method: 'POST',
-      headers: { Cookie: cookie }
-    });
-    assert.equal(exRes.status, 201);
 
     // 6. AI Prompt-to-Profile generation (built-in synthesizer)
     const genRes = await fetch(`${baseUrl}/api/ai/generate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      headers: { 'Content-Type': 'application/json', Cookie: loginCookie },
       body: JSON.stringify({
-        prompt: "Hi I'm Jagan, a B.Tech CS student in Kerala skilled in React, Node.js, Python, and AI/ML. I built ResQRoute emergency routing platform and looking for a full-stack engineer role.",
+        prompt: "Hi I'm Jagan T Jiju, a B.Tech CS student in Kerala skilled in React, Node.js, Python, and AI/ML. I built ResQRoute emergency routing platform and looking for a full-stack engineer role.",
         provider: 'builtin'
       })
     });
     assert.equal(genRes.status, 200);
     const generated = await genRes.json();
-    assert.equal(generated.data.personal.fullName, 'Jagan');
+    assert.equal(generated.data.personal.fullName, 'Jagan T Jiju');
 
     // 7. Create profile from AI output
     const createRes = await fetch(`${baseUrl}/api/profiles`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      headers: { 'Content-Type': 'application/json', Cookie: loginCookie },
       body: JSON.stringify({
         title: generated.title,
-        slug: 'jagan-portfolio',
+        slug: 'jagan-t-jiju',
         published: true,
         data: generated.data,
         settings: generated.settings
@@ -90,7 +95,7 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
     // 8. Send Copy of Resume & Portfolio to Mail
     const mailRes = await fetch(`${baseUrl}/api/email/send-copy`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      headers: { 'Content-Type': 'application/json', Cookie: loginCookie },
       body: JSON.stringify({
         profileId: created.id,
         recipientEmail: 'jagan@example.dev',
@@ -102,17 +107,17 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
     assert.equal(mailRes.status, 201);
     const mailJson = await mailRes.json();
     assert.equal(mailJson.recipientEmail, 'jagan@example.dev');
-    assert.ok(mailJson.previewHtml.includes('Jagan'));
+    assert.ok(mailJson.previewHtml.includes('Jagan T Jiju'));
 
-    const outboxRes = await fetch(`${baseUrl}/api/email/outbox`, { headers: { Cookie: cookie } });
+    const outboxRes = await fetch(`${baseUrl}/api/email/outbox`, { headers: { Cookie: loginCookie } });
     assert.equal(outboxRes.status, 200);
     const outboxJson = await outboxRes.json();
     assert.equal(outboxJson.emails.length, 1);
 
     // 9. Public portfolio + visitor contact form + owner inbox
-    const pubRes = await fetch(`${baseUrl}/api/public/jagan-portfolio`);
+    const pubRes = await fetch(`${baseUrl}/api/public/${created.slug}`);
     assert.equal(pubRes.status, 200);
-    const contactRes = await fetch(`${baseUrl}/api/public/jagan-portfolio/contact`, {
+    const contactRes = await fetch(`${baseUrl}/api/public/${created.slug}/contact`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -125,18 +130,11 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
     assert.equal(contactRes.status, 201);
 
     const inboxRes = await fetch(`${baseUrl}/api/profiles/${created.id}/messages`, {
-      headers: { Cookie: cookie }
+      headers: { Cookie: loginCookie }
     });
     assert.equal(inboxRes.status, 200);
     const inboxJson = await inboxRes.json();
     assert.equal(inboxJson.messages.length, 1);
-
-    // 10. Logout clears session
-    const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
-      method: 'POST',
-      headers: { Cookie: cookie }
-    });
-    assert.equal(logoutRes.status, 200);
   } finally {
     db.close();
     await new Promise((resolve) => server.close(resolve));

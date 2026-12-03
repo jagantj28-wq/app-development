@@ -361,7 +361,7 @@ export default function PortfolioCanvas({
 
         <footer className="pf-footer">
           <span>{p.fullName}{p.location ? ` · ${p.location}` : ''}</span>
-          <span>Powered by FolioForge AI</span>
+          <span>Powered by FolioForge AI · Jagan T Jiju</span>
         </footer>
       </div>
 

@@ -11,8 +11,7 @@ import {
   Plus,
   Copy,
   Mail,
-  LogOut,
-  BookOpen
+  LogOut
 } from 'lucide-react';
 
 export default function HeaderBar({
@@ -22,7 +21,6 @@ export default function HeaderBar({
   onSelectProfile,
   onNewBlank,
   onDuplicate,
-  onLoadExample,
   activeView,
   onChangeView,
   onOpenAiModal,
@@ -42,7 +40,7 @@ export default function HeaderBar({
         <div className="brand-mark" aria-hidden="true">F</div>
         <div>
           <h1 className="brand-title">FolioForge AI</h1>
-          <p className="brand-subtitle">{user?.fullName ? `Workspace · ${user.fullName}` : 'Prompt-to-Resume & Portfolio Studio'}</p>
+          <p className="brand-subtitle">{user?.fullName ? `Workspace · ${user.fullName}` : 'By Jagan T Jiju'}</p>
         </div>
       </div>
 
@@ -52,7 +50,7 @@ export default function HeaderBar({
           id="profile-switcher"
           value={activeProfileId || ''}
           onChange={(e) => onSelectProfile(e.target.value)}
-          style={{ minHeight: 38, borderRadius: 10, padding: '0.35rem 0.65rem', border: '1px solid var(--border-color)', background: 'var(--surface-2)', color: 'var(--text-primary)', maxWidth: 215 }}
+          style={{ minHeight: 38, borderRadius: 10, padding: '0.35rem 0.65rem', border: '1px solid var(--border-color)', background: 'var(--surface-2)', color: 'var(--text-primary)', maxWidth: 225 }}
         >
           {profiles.map((p) => (
             <option key={p.id} value={p.id}>
@@ -68,24 +66,6 @@ export default function HeaderBar({
         <button type="button" className="btn btn-sm" onClick={onDuplicate} title="Duplicate active profile" aria-label="Duplicate active profile">
           <Copy size={14} aria-hidden="true" />
         </button>
-
-        <label htmlFor="example-loader" className="visually-hidden">Load starter example</label>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-          <BookOpen size={14} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
-          <select
-            id="example-loader"
-            value=""
-            onChange={(e) => {
-              if (e.target.value) onLoadExample(e.target.value);
-            }}
-            style={{ minHeight: 34, borderRadius: 9, padding: '0.2rem 0.5rem', border: '1px solid var(--border-color)', background: 'var(--surface-2)', color: 'var(--text-primary)', fontSize: '0.8rem', fontWeight: 600 }}
-          >
-            <option value="" disabled>Load Example...</option>
-            <option value="basic">Basic Starter Example</option>
-            <option value="engineer">Senior Engineer Showcase</option>
-            <option value="designer">Product Designer Showcase</option>
-          </select>
-        </div>
       </div>
 
       <nav className="segmented-nav" aria-label="Workspace modes" role="tablist">

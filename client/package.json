@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "author": "Jagan T Jiju",
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",

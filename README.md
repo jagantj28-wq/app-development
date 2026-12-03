@@ -1,12 +1,14 @@
 # FolioForge AI — Resume & Portfolio Studio
 
+Created by **Jagan T Jiju**.
+
 Full-stack AI-powered **Resume Builder**, **Interactive Portfolio Builder**, **Prompt-to-Portfolio Synthesizer**, **ATS Job Optimizer**, **Account Auth**, and **Email Copy Delivery** built with React 19, Vite, Express, Nodemailer, and Node 24's built-in `node:sqlite`.
 
 ## Features
 
 - **Account Sign Up & Login**:
   - Secure `scrypt` password hashing with per-user salts and HMAC-SHA256 signed `HttpOnly` session cookies.
-  - New users start with a clean personal workspace initialized from their own name & email, plus a 1-click **Demo Workspace** option and a **Load Example** selector (`Basic Starter`, `Senior Engineer Showcase`, `Product Designer Showcase`).
+  - Every new user starts immediately with a clean personal workspace initialized from their own name and email.
 - **Send Copy to Mail (Resume or Portfolio)**:
   - Email a formatted HTML + plain-text copy of your **Resume**, **Portfolio**, or **Both** (with `.html` and `.md` attachments) directly to yourself or a hiring contact.
   - Uses real SMTP delivery via `nodemailer` when `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are configured, or stores a rendered preview in your Outbox with a `mailto:` launch option.
@@ -37,3 +39,5 @@ npm.cmd test
 npm.cmd run build
 npm.cmd start
 ```
+
+© 2026 Jagan T Jiju. All rights reserved.

@@ -775,6 +775,7 @@ dialog::backdrop {
   .editor-pane,
   .preview-toolbar,
   .status-banner,
+  .app-shell > footer,
   dialog {
     display: none !important;
   }

@@ -7,7 +7,7 @@ import {
   setSessionCookie,
   clearSessionCookie
 } from '../auth.js';
-import { createPersonalStarterProfile, DEMO_USER } from '../db.js';
+import { createPersonalStarterProfile } from '../db.js';
 import { slugify } from '../utils/htmlEscape.js';
 
 export function createAuthRouter(db) {
@@ -49,7 +49,6 @@ export function createAuthRouter(db) {
       VALUES (?, ?, ?, ?, ?)
     `).run(userId, fullName, email, passwordHash, now);
 
-    // Create a clean personal starter profile pre-filled with their own name and email
     const starter = createPersonalStarterProfile({ fullName, email });
     const profileId = randomUUID();
     const slug = makeUniqueSlug(fullName);
@@ -94,22 +93,6 @@ export function createAuthRouter(db) {
         fullName: user.full_name,
         email: user.email,
         createdAt: user.created_at
-      }
-    });
-  });
-
-  router.post('/demo', (req, res) => {
-    const demo = db.prepare('SELECT id, full_name, email, created_at FROM users WHERE id = ?').get(DEMO_USER.id);
-    if (!demo) {
-      return res.status(404).json({ error: 'Demo account unavailable' });
-    }
-    setSessionCookie(req, res, demo.id);
-    res.json({
-      user: {
-        id: demo.id,
-        fullName: demo.full_name,
-        email: demo.email,
-        createdAt: demo.created_at
       }
     });
   });

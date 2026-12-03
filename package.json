@@ -2,6 +2,7 @@
   "name": "folioforge-ai",
   "version": "1.0.0",
   "private": true,
+  "author": "Jagan T Jiju",
   "description": "Full-stack AI Resume & Portfolio Builder with Prompt-to-Portfolio synthesis, ATS optimization, live public portfolios, and animated background themes.",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",

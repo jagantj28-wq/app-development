@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
-import { serializeProfileRow, createPresetExample } from '../db.js';
+import { serializeProfileRow } from '../db.js';
 import { profileCreateSchema, profileUpdateSchema } from '../validation.js';
 import { slugify } from '../utils/htmlEscape.js';
 
@@ -54,27 +54,6 @@ export function createProfilesRouter(db) {
       INSERT INTO profile_versions (id, profile_id, label, data_json, settings_json, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `).run(randomUUID(), id, 'Initial Version', JSON.stringify(data), JSON.stringify(settings), now);
-
-    const created = findOwnedProfile(id, req.user.id);
-    res.status(201).json({ profile: serializeProfileRow(created) });
-  });
-
-  router.post('/example/:preset', (req, res) => {
-    const preset = ['basic', 'engineer', 'designer'].includes(req.params.preset) ? req.params.preset : 'basic';
-    const template = createPresetExample(preset, req.user);
-    const id = randomUUID();
-    const uniqueSlug = ensureUniqueSlug(`${req.user.fullName || 'user'}-${preset}`);
-    const now = new Date().toISOString();
-
-    db.prepare(`
-      INSERT INTO profiles (id, user_id, title, slug, published, views, data_json, settings_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, ?)
-    `).run(id, req.user.id, template.title, uniqueSlug, JSON.stringify(template.data), JSON.stringify(template.settings), now, now);
-
-    db.prepare(`
-      INSERT INTO profile_versions (id, profile_id, label, data_json, settings_json, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(randomUUID(), id, `Loaded ${preset} example`, JSON.stringify(template.data), JSON.stringify(template.settings), now);
 
     const created = findOwnedProfile(id, req.user.id);
     res.status(201).json({ profile: serializeProfileRow(created) });

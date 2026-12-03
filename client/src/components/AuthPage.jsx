@@ -28,19 +28,6 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
     }
   };
 
-  const handleDemoLogin = async () => {
-    setError('');
-    setSubmitting(true);
-    try {
-      const res = await api.loginDemo();
-      onAuthenticated(res.user);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div className="app-shell">
       <AmbientBackground studioBg={studioBg} />
@@ -50,7 +37,7 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
           <div className="brand-mark" aria-hidden="true">F</div>
           <div>
             <span className="brand-title" style={{ display: 'block' }}>FolioForge AI</span>
-            <span className="brand-subtitle">Executive Resume &amp; Portfolio Studio</span>
+            <span className="brand-subtitle">By Jagan T Jiju</span>
           </div>
         </div>
 
@@ -70,13 +57,13 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
         <section className="auth-showcase" aria-label="Platform highlights">
           <div>
             <span className="chip" style={{ marginBottom: '0.85rem' }}>
-              <Sparkles size={14} aria-hidden="true" /> AI-Powered Career Workspace
+              <Sparkles size={14} aria-hidden="true" /> Free AI Resume &amp; Portfolio Builder
             </span>
             <h1 className="auth-hero-title">
               Build an ATS Resume &amp; Live Portfolio from a Single Prompt.
             </h1>
             <p className="hint" style={{ fontSize: '1rem', marginTop: '0.85rem', maxWidth: '54ch' }}>
-              Start clean with your own account or load curated basic and advanced examples anytime. Tailor to any job description, publish a live portfolio URL, and send polished HTML &amp; Markdown copies directly to email.
+              Create your free account to build your personal resume and live portfolio from scratch or with a single AI prompt, score against any job description, and email polished copies directly.
             </p>
           </div>
 
@@ -220,18 +207,16 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
             ) : null}
 
             <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={submitting}>
-              {submitting ? 'Please wait...' : mode === 'signup' ? 'Create account' : 'Sign in'}
+              {submitting ? 'Please wait...' : mode === 'signup' ? 'Create free account' : 'Sign in'}
               <ArrowRight size={15} aria-hidden="true" />
             </button>
           </form>
-
-          <div style={{ marginTop: '1.15rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
-            <button type="button" className="btn" style={{ width: '100%' }} disabled={submitting} onClick={handleDemoLogin}>
-              <Sparkles size={15} aria-hidden="true" /> Try Demo Workspace (Alex Rivera Example)
-            </button>
-          </div>
         </section>
       </main>
+
+      <footer style={{ textAlign: 'center', padding: '1rem 1.25rem 1.75rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+        © 2026 FolioForge AI · Built by <strong>Jagan T Jiju</strong>
+      </footer>
     </div>
   );
 }

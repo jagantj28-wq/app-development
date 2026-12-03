@@ -31,7 +31,7 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
       body: JSON.stringify({
         fullName: 'Jagan T Jiju',
         email: 'jagan@example.dev',
-        password: 'StrongPass!2026'
+        password: 'jaganpassword1'
       })
     });
     assert.equal(signupRes.status, 201);
@@ -44,14 +44,21 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
     const meJson = await meRes.json();
     assert.equal(meJson.user.fullName, 'Jagan T Jiju');
 
-    // 4. Logout and sign back in via /api/auth/login
+    // 4. Logout and sign back in via /api/auth/login (case-insensitive email)
     const logoutRes1 = await fetch(`${baseUrl}/api/auth/logout`, { method: 'POST', headers: { Cookie: cookie } });
     assert.equal(logoutRes1.status, 200);
+
+    const badLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'jagan@example.dev', password: 'wrongpassword' })
+    });
+    assert.equal(badLoginRes.status, 401);
 
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'jagan@example.dev', password: 'StrongPass!2026' })
+      body: JSON.stringify({ email: ' Jagan@Example.dev ', password: 'jaganpassword1' })
     });
     assert.equal(loginRes.status, 200);
     const loginCookie = loginRes.headers.get('set-cookie').split(';')[0];

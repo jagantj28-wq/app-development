@@ -129,8 +129,8 @@ export default function HeaderBar({
           <Settings size={15} aria-hidden="true" />
         </button>
 
-        <button type="button" className="btn btn-sm" onClick={onLogout} title="Sign out" aria-label="Sign out">
-          <LogOut size={14} aria-hidden="true" />
+        <button type="button" className="btn btn-sm" onClick={onLogout} title="Sign out">
+          <LogOut size={14} aria-hidden="true" /> Sign out
         </button>
       </div>
     </header>

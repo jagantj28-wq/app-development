@@ -113,7 +113,7 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
             </button>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form key={mode} onSubmit={handleSubmit}>
             {mode === 'signup' && (
               <div className="field">
                 <label htmlFor="auth-full-name">Full name</label>
@@ -163,8 +163,6 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
               {mode === 'signup' && (
                 <ul id="auth-pwd-rules" className="rules-list">
                   <li>At least 8 characters</li>
-                  <li>One uppercase and one lowercase letter</li>
-                  <li>One number and one special character</li>
                 </ul>
               )}
               <div className="password-wrap">
@@ -176,7 +174,6 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
                   enterKeyHint="done"
                   required
                   minLength={mode === 'signup' ? 8 : 1}
-                  pattern={mode === 'signup' ? '(?=.*\\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[\\W_]).{8,}' : undefined}
                   aria-describedby={mode === 'signup' ? 'auth-pwd-rules' : undefined}
                   data-error="auth-pwd-err"
                   value={password}
@@ -195,7 +192,7 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
               <div id="auth-pwd-err" className="error-msg">
                 <span role="img" aria-label="Error">❌</span>{' '}
                 {mode === 'signup'
-                  ? 'Password must meet all requirements listed above.'
+                  ? 'Password must be at least 8 characters long.'
                   : 'Please enter your password.'}
               </div>
             </div>

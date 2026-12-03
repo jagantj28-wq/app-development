@@ -30,11 +30,12 @@ export function createAuthRouter(db) {
   router.post('/signup', (req, res) => {
     const parsed = signupSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Please check your sign-up details', details: parsed.error.flatten() });
+      const firstMsg = parsed.error.issues[0]?.message || 'Please check your sign-up details';
+      return res.status(400).json({ error: firstMsg, details: parsed.error.flatten() });
     }
 
     const fullName = parsed.data.fullName;
-    const email = parsed.data.email.toLowerCase();
+    const email = parsed.data.email.trim().toLowerCase();
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
     if (existing) {
       return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
@@ -77,10 +78,11 @@ export function createAuthRouter(db) {
   router.post('/login', (req, res) => {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: 'Please enter a valid email and password' });
+      const firstMsg = parsed.error.issues[0]?.message || 'Please enter a valid email and password';
+      return res.status(400).json({ error: firstMsg });
     }
 
-    const email = parsed.data.email.toLowerCase();
+    const email = parsed.data.email.trim().toLowerCase();
     const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
     if (!user || !verifyPassword(parsed.data.password, user.password_hash)) {
       return res.status(401).json({ error: 'Incorrect email or password' });

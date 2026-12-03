@@ -203,7 +203,6 @@ export const signupSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters')
     .max(128)
-    .regex(/(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_])/, 'Password needs uppercase, lowercase, number, and special character')
 });
 
 export const loginSchema = z.object({

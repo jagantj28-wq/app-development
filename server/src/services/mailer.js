@@ -2,12 +2,75 @@ import nodemailer from 'nodemailer';
 import { escapeHtml, safeUrl } from '../utils/htmlEscape.js';
 import { renderStandalonePortfolioHtml, renderResumeMarkdown } from '../routes/export.js';
 
-export function isSmtpConfigured() {
+export function isServerMailConfigured() {
   return Boolean(
-    process.env.SMTP_HOST?.trim() &&
-    process.env.SMTP_USER?.trim() &&
-    process.env.SMTP_PASS?.trim()
+    process.env.RESEND_API_KEY?.trim() ||
+    (process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim())
   );
+}
+
+export function resolveMailTransport(userConfig = null) {
+  if (userConfig && userConfig.secret) {
+    if (userConfig.provider === 'resend') {
+      return {
+        mode: 'resend',
+        apiKey: userConfig.secret,
+        fromEmail: userConfig.fromEmail || 'FolioForge AI <onboarding@resend.dev>'
+      };
+    }
+    const host = userConfig.provider === 'gmail'
+      ? 'smtp.gmail.com'
+      : userConfig.provider === 'outlook'
+        ? 'smtp.office365.com'
+        : userConfig.host;
+    const port = userConfig.provider === 'gmail'
+      ? 465
+      : userConfig.provider === 'outlook'
+        ? 587
+        : Number(userConfig.port) || 587;
+    const secure = userConfig.provider === 'gmail'
+      ? true
+      : userConfig.provider === 'outlook'
+        ? false
+        : Boolean(userConfig.secure || port === 465);
+
+    if (host && userConfig.username) {
+      return {
+        mode: 'smtp',
+        provider: userConfig.provider,
+        host,
+        port,
+        secure,
+        user: userConfig.username,
+        pass: userConfig.secret,
+        fromEmail: userConfig.fromEmail || userConfig.username
+      };
+    }
+  }
+
+  if (process.env.RESEND_API_KEY?.trim()) {
+    return {
+      mode: 'resend',
+      apiKey: process.env.RESEND_API_KEY.trim(),
+      fromEmail: process.env.SMTP_FROM?.trim() || 'FolioForge AI <onboarding@resend.dev>'
+    };
+  }
+
+  if (process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim()) {
+    const port = Number(process.env.SMTP_PORT) || 587;
+    return {
+      mode: 'smtp',
+      provider: 'server-env',
+      host: process.env.SMTP_HOST.trim(),
+      port,
+      secure: process.env.SMTP_SECURE === 'true' || port === 465,
+      user: process.env.SMTP_USER.trim(),
+      pass: process.env.SMTP_PASS.trim(),
+      fromEmail: process.env.SMTP_FROM?.trim() || process.env.SMTP_USER.trim()
+    };
+  }
+
+  return null;
 }
 
 export function buildCopyEmailPayload({ profile, kind = 'both', subject = '', personalNote = '', baseUrl = '' }) {
@@ -159,29 +222,87 @@ export function buildCopyEmailPayload({ profile, kind = 'both', subject = '', pe
   return { subject: resolvedSubject, htmlBody, textBody, attachments };
 }
 
-export async function dispatchCopyEmail({ recipientEmail, payload }) {
-  if (!isSmtpConfigured()) {
+export async function verifyMailTransport(userConfig) {
+  const transport = resolveMailTransport(userConfig);
+  if (!transport) {
+    throw new Error('Please fill in your email sender credentials first.');
+  }
+  if (transport.mode === 'resend') {
+    const res = await fetch('https://api.resend.com/domains', {
+      headers: { Authorization: `Bearer ${transport.apiKey}` },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) {
+      throw new Error(`Resend key check failed (${res.status}).`);
+    }
+    return { verified: true, mode: 'resend' };
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: transport.host,
+    port: transport.port,
+    secure: transport.secure,
+    auth: { user: transport.user, pass: transport.pass },
+    connectionTimeout: 10000
+  });
+  await transporter.verify();
+  return { verified: true, mode: 'smtp', host: transport.host };
+}
+
+export async function dispatchCopyEmail({ recipientEmail, payload, userConfig = null }) {
+  const transport = resolveMailTransport(userConfig);
+  if (!transport) {
     return {
       deliveryMode: 'outbox-preview',
       status: 'saved_to_outbox',
-      message: 'Saved email copy to Outbox (configure SMTP_* env vars for live SMTP delivery).'
+      message: 'Mail sender not configured yet — saved preview to Outbox. Connect Gmail/SMTP or Resend below to send straight to your inbox.'
     };
   }
 
-  const port = Number(process.env.SMTP_PORT) || 587;
-  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST.trim(),
-    port,
-    secure,
-    auth: {
-      user: process.env.SMTP_USER.trim(),
-      pass: process.env.SMTP_PASS.trim()
+  if (transport.mode === 'resend') {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${transport.apiKey}`
+      },
+      body: JSON.stringify({
+        from: transport.fromEmail,
+        to: [recipientEmail],
+        subject: payload.subject,
+        html: payload.htmlBody,
+        text: payload.textBody,
+        attachments: payload.attachments.map((att) => ({
+          filename: att.filename,
+          content: Buffer.from(att.content, 'utf8').toString('base64')
+        }))
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Resend API ${res.status}: ${errText.slice(0, 180)}`);
     }
+    return {
+      deliveryMode: 'resend',
+      status: 'delivered',
+      message: `Email copy sent directly to ${recipientEmail}!`
+    };
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: transport.host,
+    port: transport.port,
+    secure: transport.secure,
+    auth: {
+      user: transport.user,
+      pass: transport.pass
+    },
+    connectionTimeout: 12000
   });
 
   await transporter.sendMail({
-    from: process.env.SMTP_FROM?.trim() || process.env.SMTP_USER.trim(),
+    from: transport.fromEmail,
     to: recipientEmail,
     subject: payload.subject,
     text: payload.textBody,
@@ -192,6 +313,6 @@ export async function dispatchCopyEmail({ recipientEmail, payload }) {
   return {
     deliveryMode: 'smtp',
     status: 'delivered',
-    message: `Email delivered to ${recipientEmail} via SMTP.`
+    message: `Email copy sent directly to ${recipientEmail}!`
   };
 }

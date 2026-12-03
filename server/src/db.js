@@ -196,6 +196,19 @@ export function initDatabase(dbPath = defaultDbPath) {
       provider TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS user_mail_settings (
+      user_id TEXT PRIMARY KEY,
+      provider TEXT NOT NULL,
+      host TEXT NOT NULL DEFAULT '',
+      port INTEGER NOT NULL DEFAULT 587,
+      secure INTEGER NOT NULL DEFAULT 0,
+      username TEXT NOT NULL DEFAULT '',
+      secret_enc TEXT NOT NULL DEFAULT '',
+      from_email TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
 
   const cols = db.prepare('PRAGMA table_info(profiles)').all();

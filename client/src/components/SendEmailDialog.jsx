@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mail, Send, X, CheckCircle2, ExternalLink } from 'lucide-react';
+import { Mail, Send, X, CheckCircle2, ExternalLink, Settings2, ShieldCheck, Trash2 } from 'lucide-react';
 import { api } from '../utils/api.js';
 import { attachLightDismissFallback } from '../utils/ariaSync.js';
 
@@ -17,7 +17,21 @@ export default function SendEmailDialog({
   const [subject, setSubject] = useState('');
   const [personalNote, setPersonalNote] = useState('');
   const [sending, setSending] = useState(false);
-  const [smtpConfigured, setSmtpConfigured] = useState(false);
+
+  const [mailStatus, setMailStatus] = useState({ smtpConfigured: false, serverConfigured: false, userConfigured: false, userSettings: null });
+  const [showSenderSetup, setShowSenderSetup] = useState(false);
+  const [senderForm, setSenderForm] = useState({
+    provider: 'gmail',
+    host: '',
+    port: 465,
+    secure: true,
+    username: user?.email || '',
+    secret: '',
+    fromEmail: ''
+  });
+  const [savingSender, setSavingSender] = useState(false);
+  const [senderMsg, setSenderMsg] = useState('');
+
   const [result, setResult] = useState(null);
   const [outbox, setOutbox] = useState([]);
   const [error, setError] = useState('');
@@ -26,17 +40,38 @@ export default function SendEmailDialog({
     setKind(defaultKind);
   }, [defaultKind]);
 
+  const refreshMailInfo = async () => {
+    try {
+      const [statusRes, outboxRes] = await Promise.all([api.getEmailStatus(), api.listOutbox()]);
+      setMailStatus(statusRes);
+      setOutbox(outboxRes.emails || []);
+      if (statusRes.userSettings) {
+        setSenderForm((prev) => ({
+          ...prev,
+          provider: statusRes.userSettings.provider || 'gmail',
+          host: statusRes.userSettings.host || '',
+          port: statusRes.userSettings.port || 465,
+          secure: Boolean(statusRes.userSettings.secure),
+          username: statusRes.userSettings.username || '',
+          fromEmail: statusRes.userSettings.fromEmail || '',
+          secret: ''
+        }));
+      }
+      if (!statusRes.smtpConfigured) {
+        setShowSenderSetup(true);
+      }
+    } catch {
+      // Non-fatal
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     setResult(null);
     setError('');
+    setSenderMsg('');
     setRecipientEmail((prev) => prev || user?.email || profile?.data?.personal?.email || '');
-    Promise.all([api.getEmailStatus(), api.listOutbox()])
-      .then(([statusRes, outboxRes]) => {
-        setSmtpConfigured(Boolean(statusRes.smtpConfigured));
-        setOutbox(outboxRes.emails || []);
-      })
-      .catch(() => {});
+    refreshMailInfo();
   }, [open, user, profile]);
 
   useEffect(() => {
@@ -57,6 +92,31 @@ export default function SendEmailDialog({
       dialog.removeEventListener('close', onCloseEvt);
     };
   }, [onClose]);
+
+  const handleVerifyAndSaveSender = async () => {
+    setError('');
+    setSenderMsg('');
+    setSavingSender(true);
+    try {
+      await api.verifyEmailSettings(senderForm);
+      await api.saveEmailSettings(senderForm);
+      await refreshMailInfo();
+      setSenderMsg('Verified & saved! Emails will now deliver directly to inboxes.');
+      setShowSenderSetup(false);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingSender(false);
+    }
+  };
+
+  const handleClearSender = async () => {
+    setError('');
+    setSenderMsg('');
+    await api.clearEmailSettings();
+    await refreshMailInfo();
+    setSenderMsg('Cleared saved sender credentials.');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -92,7 +152,7 @@ export default function SendEmailDialog({
         <div className="dialog-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Mail size={18} aria-hidden="true" />
-            <h1 id="send-email-title">Send Resume or Portfolio Copy to Mail</h1>
+            <h1 id="send-email-title">Send Resume or Portfolio Copy to Email</h1>
           </div>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => dialogRef.current?.close()}>
             <X size={16} aria-hidden="true" /> Close
@@ -100,17 +160,138 @@ export default function SendEmailDialog({
         </div>
 
         <div className="dialog-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div className="chip" style={{ alignSelf: 'flex-start' }}>
-            {smtpConfigured
-              ? 'SMTP Server Configured — Live Email Delivery Active'
-              : 'Outbox Preview Mode — Saves & Previews HTML Copy (Add SMTP_* in .env for direct inbox send)'}
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <span className={`chip ${mailStatus.smtpConfigured ? 'chip--matched' : ''}`}>
+              <ShieldCheck size={14} aria-hidden="true" />
+              {mailStatus.smtpConfigured
+                ? mailStatus.userConfigured
+                  ? `Direct Delivery Ready (${mailStatus.userSettings?.provider?.toUpperCase()})`
+                  : 'Direct Delivery Ready (Server Mail Configured)'
+                : 'Connect Gmail / Resend / SMTP to Deliver Directly to Inbox'}
+            </span>
+
+            <button type="button" className="btn btn-sm" onClick={() => setShowSenderSetup((s) => !s)}>
+              <Settings2 size={14} aria-hidden="true" />
+              {showSenderSetup ? 'Hide Sender Setup' : 'Configure Mail Sender'}
+            </button>
           </div>
+
+          {showSenderSetup && (
+            <div className="editor-card" style={{ background: 'var(--surface-subtle)' }}>
+              <div className="editor-card-header">
+                <h2 style={{ margin: 0, fontSize: '0.94rem' }}>Connect Your Mail Sender (Encrypted on Server)</h2>
+                {mailStatus.userConfigured ? (
+                  <button type="button" className="btn btn-sm btn-danger" onClick={handleClearSender}>
+                    <Trash2 size={13} aria-hidden="true" /> Remove
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="field-row">
+                <div className="field">
+                  <label htmlFor="sender-provider">Mail Provider</label>
+                  <select
+                    id="sender-provider"
+                    value={senderForm.provider}
+                    onChange={(e) => {
+                      const p = e.target.value;
+                      setSenderForm((prev) => ({
+                        ...prev,
+                        provider: p,
+                        port: p === 'gmail' ? 465 : p === 'outlook' ? 587 : prev.port,
+                        secure: p === 'gmail'
+                      }));
+                    }}
+                  >
+                    <option value="gmail">Gmail (Email + 16-char App Password)</option>
+                    <option value="resend">Resend API (HTTPS API Key)</option>
+                    <option value="outlook">Outlook / Office 365</option>
+                    <option value="smtp">Custom SMTP Server</option>
+                  </select>
+                </div>
+
+                {senderForm.provider !== 'resend' ? (
+                  <div className="field">
+                    <label htmlFor="sender-user">Your Sender Email / Username</label>
+                    <input
+                      id="sender-user"
+                      type="email"
+                      spellCheck={false}
+                      value={senderForm.username}
+                      onChange={(e) => setSenderForm({ ...senderForm, username: e.target.value })}
+                      placeholder="you@gmail.com"
+                    />
+                  </div>
+                ) : (
+                  <div className="field">
+                    <label htmlFor="sender-from">From Email (Resend verified domain or onboarding@resend.dev)</label>
+                    <input
+                      id="sender-from"
+                      type="text"
+                      value={senderForm.fromEmail}
+                      onChange={(e) => setSenderForm({ ...senderForm, fromEmail: e.target.value })}
+                      placeholder="FolioForge AI <onboarding@resend.dev>"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {senderForm.provider === 'smtp' && (
+                <div className="field-row">
+                  <div className="field">
+                    <label htmlFor="sender-host">SMTP Host</label>
+                    <input
+                      id="sender-host"
+                      type="text"
+                      value={senderForm.host}
+                      onChange={(e) => setSenderForm({ ...senderForm, host: e.target.value })}
+                      placeholder="smtp.yourdomain.com"
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="sender-port">SMTP Port</label>
+                    <input
+                      id="sender-port"
+                      type="text"
+                      inputMode="numeric"
+                      value={senderForm.port}
+                      onChange={(e) => setSenderForm({ ...senderForm, port: Number(e.target.value) || 587 })}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="sender-secret">
+                  {senderForm.provider === 'resend'
+                    ? 'Resend API Key (re_...)'
+                    : senderForm.provider === 'gmail'
+                      ? 'Google App Password (16 characters, not your normal login password)'
+                      : 'SMTP Password / App Password'}
+                </label>
+                <input
+                  id="sender-secret"
+                  type="password"
+                  value={senderForm.secret}
+                  onChange={(e) => setSenderForm({ ...senderForm, secret: e.target.value })}
+                  placeholder={mailStatus.userSettings?.hasSecret ? 'Saved (leave blank to keep existing)' : 'Paste App Password or API Key...'}
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+                <button type="button" className="btn btn-primary btn-sm" disabled={savingSender} onClick={handleVerifyAndSaveSender}>
+                  {savingSender ? 'Verifying...' : 'Verify & Save Mail Sender'}
+                </button>
+                {senderMsg ? <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 600 }}>{senderMsg}</span> : null}
+              </div>
+            </div>
+          )}
 
           <form id="send-copy-form" onSubmit={handleSubmit}>
             <div className="field-row">
               <div className="field">
                 <label htmlFor="mail-recipient">Recipient Email</label>
-                <span id="mail-rec-hint" className="hint">Your email or a hiring contact.</span>
+                <span id="mail-rec-hint" className="hint">Your email or any recipient.</span>
                 <input
                   id="mail-recipient"
                   type="email"
@@ -202,7 +383,11 @@ export default function SendEmailDialog({
           </button>
           <button type="submit" form="send-copy-form" className="btn btn-primary" disabled={sending}>
             <Send size={15} aria-hidden="true" />
-            {sending ? 'Sending...' : 'Send Copy to Mail'}
+            {sending
+              ? 'Sending...'
+              : mailStatus.smtpConfigured
+                ? 'Send Directly to Email'
+                : 'Save Preview / Send'}
           </button>
         </div>
       </div>

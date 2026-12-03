@@ -220,3 +220,13 @@ export const sendCopyEmailSchema = z.object({
   baseUrl: z.string().trim().max(300).optional().default('')
 });
 
+export const mailSettingsSchema = z.object({
+  provider: z.enum(['gmail', 'outlook', 'resend', 'smtp']),
+  host: z.string().trim().max(160).optional().default(''),
+  port: z.coerce.number().int().min(1).max(65535).optional().default(587),
+  secure: z.boolean().optional().default(false),
+  username: z.string().trim().max(160).optional().default(''),
+  secret: z.string().trim().max(400).optional().default(''),
+  fromEmail: z.string().trim().max(180).optional().default('')
+});
+

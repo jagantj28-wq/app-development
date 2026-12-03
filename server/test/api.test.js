@@ -114,6 +114,31 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
     const outboxJson = await outboxRes.json();
     assert.equal(outboxJson.emails.length, 1);
 
+    // Save encrypted per-user mail sender settings & verify secret is not leaked
+    const saveMailRes = await fetch(`${baseUrl}/api/email/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Cookie: loginCookie },
+      body: JSON.stringify({
+        provider: 'gmail',
+        username: 'jagan@gmail.com',
+        secret: 'abcd efgh ijkl mnop'
+      })
+    });
+    assert.equal(saveMailRes.status, 200);
+
+    const statusMailRes = await fetch(`${baseUrl}/api/email/status`, { headers: { Cookie: loginCookie } });
+    assert.equal(statusMailRes.status, 200);
+    const statusMailJson = await statusMailRes.json();
+    assert.equal(statusMailJson.smtpConfigured, true);
+    assert.equal(statusMailJson.userConfigured, true);
+    assert.equal(statusMailJson.userSettings.secret, undefined);
+
+    const clearMailRes = await fetch(`${baseUrl}/api/email/settings`, {
+      method: 'DELETE',
+      headers: { Cookie: loginCookie }
+    });
+    assert.equal(clearMailRes.status, 200);
+
     // 9. Public portfolio + visitor contact form + owner inbox
     const pubRes = await fetch(`${baseUrl}/api/public/${created.slug}`);
     assert.equal(pubRes.status, 200);

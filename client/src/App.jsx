@@ -12,7 +12,7 @@ import ResumePreview from './components/ResumePreview.jsx';
 import PortfolioPreview from './components/PortfolioPreview.jsx';
 import AtsOptimizerPanel from './components/AtsOptimizerPanel.jsx';
 import AiStudioModal from './components/AiStudioModal.jsx';
-import SendEmailDialog from './components/SendEmailDialog.jsx';
+import DownloadDialog from './components/DownloadDialog.jsx';
 import InboxDialog from './components/InboxDialog.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
 import PublicPortfolioPage from './components/PublicPortfolioPage.jsx';
@@ -68,7 +68,7 @@ export default function App() {
   const [enhancingKey, setEnhancingKey] = useState('');
 
   const [aiModalOpen, setAiModalOpen] = useState(false);
-  const [emailModalState, setEmailModalState] = useState({ open: false, kind: 'both' });
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -466,7 +466,7 @@ export default function App() {
         activeView={activeView}
         onChangeView={setActiveView}
         onOpenAiModal={() => setAiModalOpen(true)}
-        onOpenEmailModal={(kind) => setEmailModalState({ open: true, kind })}
+        onOpenDownloadModal={() => setDownloadModalOpen(true)}
         onOpenInbox={() => {
           refreshInboxAndVersions(activeProfile?.id);
           setInboxOpen(true);
@@ -524,15 +524,11 @@ export default function App() {
 
             <section className="glass-panel preview-pane" aria-label="Live preview and optimization workspace">
               {activeView === 'resume' && (
-                <ResumePreview
-                  profile={activeProfile}
-                  onEmailCopy={(kind) => setEmailModalState({ open: true, kind })}
-                />
+                <ResumePreview profile={activeProfile} />
               )}
               {activeView === 'portfolio' && (
                 <PortfolioPreview
                   profile={activeProfile}
-                  onEmailCopy={(kind) => setEmailModalState({ open: true, kind })}
                   onChangeBackground={(bg) =>
                     handleChangeProfile({
                       ...activeProfile,
@@ -567,13 +563,10 @@ export default function App() {
             aiStatus={aiStatus}
             sessionApiKey={sessionApiKey}
           />
-          <SendEmailDialog
-            open={emailModalState.open}
-            defaultKind={emailModalState.kind}
-            onClose={() => setEmailModalState((s) => ({ ...s, open: false }))}
+          <DownloadDialog
+            open={downloadModalOpen}
+            onClose={() => setDownloadModalOpen(false)}
             profile={activeProfile}
-            user={user}
-            onNotify={notify}
           />
           <InboxDialog
             open={inboxOpen}

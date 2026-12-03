@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Monitor, Tablet, Smartphone, Download, ExternalLink, Mail } from 'lucide-react';
+import { Monitor, Tablet, Smartphone, Download, ExternalLink } from 'lucide-react';
 import { PORTFOLIO_BACKGROUNDS } from '../data/defaults.js';
 import PortfolioCanvas from './PortfolioCanvas.jsx';
 
-export default function PortfolioPreview({ profile, onChangeBackground, onEmailCopy }) {
+export default function PortfolioPreview({ profile, onChangeBackground }) {
   const [viewport, setViewport] = useState('desktop');
 
   return (
@@ -41,12 +41,9 @@ export default function PortfolioPreview({ profile, onChangeBackground, onEmailC
             </button>
           </div>
 
-          <a className="btn btn-sm" href={`/api/export/${encodeURIComponent(profile.id)}/html`}>
-            <Download size={14} aria-hidden="true" /> Export HTML
+          <a className="btn btn-sm" href={`/api/export/${encodeURIComponent(profile.id)}/html`} download>
+            <Download size={14} aria-hidden="true" /> Download HTML
           </a>
-          <button type="button" className="btn btn-sm" onClick={() => onEmailCopy?.('portfolio')}>
-            <Mail size={14} aria-hidden="true" /> Email Copy
-          </button>
           {profile.published ? (
             <a className="btn btn-sm btn-primary" href={`/p/${encodeURIComponent(profile.slug)}`} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={14} aria-hidden="true" /> Live /p/{profile.slug}

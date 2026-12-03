@@ -301,6 +301,87 @@ export function renderResumeMarkdown(profile) {
   return lines.filter((l) => l !== undefined).join('\n');
 }
 
+export function renderStandaloneResumeHtml(profile) {
+  const { data, settings } = profile;
+  const p = data.personal || {};
+  const accent = /^#[0-9a-fA-F]{6}$/.test(settings?.accentColor || '') ? settings.accentColor : '#2563eb';
+  const contact = [p.email, p.phone, p.location, safeUrl(p.website), safeUrl(p.github), safeUrl(p.linkedin)]
+    .filter(Boolean)
+    .map((v) => escapeHtml(v))
+    .join(' · ');
+
+  const expHtml = (data.experience || []).map((exp) => `
+    <div class="entry">
+      <div class="entry-head">
+        <span><strong>${escapeHtml(exp.role)}</strong>${exp.company ? ` — ${escapeHtml(exp.company)}` : ''}${exp.location ? `, ${escapeHtml(exp.location)}` : ''}</span>
+        <span class="dates">${escapeHtml(exp.startDate)} – ${escapeHtml(exp.current ? 'Present' : exp.endDate)}</span>
+      </div>
+      <ul>${(exp.bullets || []).filter(Boolean).map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+    </div>
+  `).join('');
+
+  const projHtml = (data.projects || []).map((proj) => `
+    <div class="entry">
+      <div class="entry-head">
+        <span><strong>${escapeHtml(proj.name)}</strong>${proj.tagline ? ` — ${escapeHtml(proj.tagline)}` : ''}</span>
+        <span class="dates">${escapeHtml((proj.techStack || []).slice(0, 5).join(' · '))}</span>
+      </div>
+      ${proj.description ? `<p>${escapeHtml(proj.description)}</p>` : ''}
+      ${proj.impact ? `<p><strong>Impact:</strong> ${escapeHtml(proj.impact)}</p>` : ''}
+    </div>
+  `).join('');
+
+  const skillsHtml = (data.skills || []).map((g) => `
+    <div><strong>${escapeHtml(g.category)}:</strong> ${escapeHtml((g.items || []).join(', '))}</div>
+  `).join('');
+
+  const eduHtml = (data.education || []).map((ed) => `
+    <div class="entry-head">
+      <span><strong>${escapeHtml(ed.degree)}</strong>${ed.field ? `, ${escapeHtml(ed.field)}` : ''} — ${escapeHtml(ed.institution)}</span>
+      <span class="dates">${escapeHtml(ed.startDate)} – ${escapeHtml(ed.endDate)}</span>
+    </div>
+  `).join('');
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(p.fullName || 'Resume')} — Resume</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; background: #f8fafc; color: #0f172a; font-family: Inter, system-ui, -apple-system, sans-serif; line-height: 1.48; }
+    .sheet { max-width: 820px; margin: 0 auto; background: #ffffff; padding: 40px 46px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    header { border-bottom: 2px solid ${accent}; padding-bottom: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 26px; }
+    .headline { color: ${accent}; font-weight: 700; margin: 3px 0 6px; font-size: 15px; }
+    .contact { color: #475569; font-size: 13px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: ${accent}; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin: 18px 0 8px; }
+    .entry { margin-bottom: 10px; }
+    .entry-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .dates { color: #475569; font-size: 13px; font-weight: 600; }
+    p { margin: 4px 0; font-size: 14px; }
+    ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
+    @media print { body { padding: 0; background: #fff; } .sheet { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <article class="sheet">
+    <header>
+      <h1>${escapeHtml(p.fullName || 'Resume')}</h1>
+      ${p.headline ? `<div class="headline">${escapeHtml(p.headline)}</div>` : ''}
+      ${contact ? `<div class="contact">${contact}</div>` : ''}
+    </header>
+    ${data.summary ? `<section><h2>Summary</h2><p>${escapeHtml(data.summary)}</p></section>` : ''}
+    ${expHtml ? `<section><h2>Experience</h2>${expHtml}</section>` : ''}
+    ${projHtml ? `<section><h2>Projects</h2>${projHtml}</section>` : ''}
+    ${skillsHtml ? `<section><h2>Skills</h2>${skillsHtml}</section>` : ''}
+    ${eduHtml ? `<section><h2>Education</h2>${eduHtml}</section>` : ''}
+  </article>
+</body>
+</html>`;
+}
+
 export function createExportRouter(db) {
   const router = Router();
 
@@ -311,6 +392,16 @@ export function createExportRouter(db) {
     const html = renderStandalonePortfolioHtml(profile);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${profile.slug || 'portfolio'}.html"`);
+    res.send(html);
+  });
+
+  router.get('/:id/resume-html', (req, res) => {
+    const row = db.prepare('SELECT * FROM profiles WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    if (!row) return res.status(404).json({ error: 'Profile not found' });
+    const profile = serializeProfileRow(row);
+    const html = renderStandaloneResumeHtml(profile);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${profile.slug || 'resume'}.html"`);
     res.send(html);
   });
 

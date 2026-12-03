@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, FileText, Globe, Mail, ShieldCheck, ArrowRight, Sun, Moon } from 'lucide-react';
+import { Sparkles, FileText, Globe, Download, ShieldCheck, ArrowRight, Sun, Moon } from 'lucide-react';
 import { api } from '../utils/api.js';
 import AmbientBackground from './AmbientBackground.jsx';
 
@@ -63,7 +63,7 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
               Build an ATS Resume &amp; Live Portfolio from a Single Prompt.
             </h1>
             <p className="hint" style={{ fontSize: '1rem', marginTop: '0.85rem', maxWidth: '54ch' }}>
-              Create your free account to build your personal resume and live portfolio from scratch or with a single AI prompt, score against any job description, and email polished copies directly.
+              Create your free account to build your personal resume and live portfolio from scratch or with a single AI prompt, score against any job description, and download ready-to-share PDF, HTML, or Markdown files.
             </p>
           </div>
 
@@ -79,9 +79,9 @@ export default function AuthPage({ onAuthenticated, onToggleColorScheme, studioB
               <p className="hint" style={{ margin: 0 }}>Publish to <code>/p/your-name</code> with custom layouts and standalone HTML export.</p>
             </div>
             <div className="auth-feature-card">
-              <Mail size={18} aria-hidden="true" style={{ color: 'var(--brand)', marginBottom: '0.4rem' }} />
-              <h2 style={{ margin: '0 0 0.25rem', fontSize: '0.95rem' }}>Send Copy to Mail</h2>
-              <p className="hint" style={{ margin: 0 }}>Email formatted Resume or Portfolio copies with attachments right from the studio.</p>
+              <Download size={18} aria-hidden="true" style={{ color: 'var(--brand)', marginBottom: '0.4rem' }} />
+              <h2 style={{ margin: '0 0 0.25rem', fontSize: '0.95rem' }}>1-Click Downloads</h2>
+              <p className="hint" style={{ margin: 0 }}>Download print-ready PDF, standalone HTML, Markdown, and JSON backups anytime.</p>
             </div>
             <div className="auth-feature-card">
               <ShieldCheck size={18} aria-hidden="true" style={{ color: 'var(--brand)', marginBottom: '0.4rem' }} />

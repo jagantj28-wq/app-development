@@ -11,7 +11,6 @@ import { createProfilesRouter } from './routes/profiles.js';
 import { createAiRouter } from './routes/ai.js';
 import { createPublicRouter } from './routes/public.js';
 import { createExportRouter } from './routes/export.js';
-import { createEmailRouter } from './routes/email.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const clientDistDir = resolve(__dirname, '../../client/dist');
@@ -42,7 +41,6 @@ export function createApp({ dbPath } = {}) {
   app.use('/api/profiles', requireAuth, createProfilesRouter(db));
   app.use('/api/ai', requireAuth, createAiRouter(db));
   app.use('/api/export', requireAuth, createExportRouter(db));
-  app.use('/api/email', requireAuth, createEmailRouter(db));
 
   if (existsSync(clientDistDir)) {
     app.use(express.static(clientDistDir));

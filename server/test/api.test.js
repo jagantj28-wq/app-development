@@ -99,52 +99,23 @@ test('Full authenticated API, AI, Portfolio, and Email Copy integration flow', a
     assert.equal(createRes.status, 201);
     const { profile: created } = await createRes.json();
 
-    // 8. Send Copy of Resume & Portfolio to Mail
-    const mailRes = await fetch(`${baseUrl}/api/email/send-copy`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: loginCookie },
-      body: JSON.stringify({
-        profileId: created.id,
-        recipientEmail: 'jagan@example.dev',
-        kind: 'both',
-        personalNote: 'Here is my latest resume & portfolio copy.',
-        baseUrl
-      })
-    });
-    assert.equal(mailRes.status, 201);
-    const mailJson = await mailRes.json();
-    assert.equal(mailJson.recipientEmail, 'jagan@example.dev');
-    assert.ok(mailJson.previewHtml.includes('Jagan T Jiju'));
+    // 8. Export standalone Portfolio HTML, Resume HTML, and Resume Markdown
+    const htmlRes = await fetch(`${baseUrl}/api/export/${created.id}/html`, { headers: { Cookie: loginCookie } });
+    assert.equal(htmlRes.status, 200);
+    const htmlText = await htmlRes.text();
+    assert.ok(htmlText.includes('<!doctype html>'));
+    assert.ok(htmlText.includes('Jagan T Jiju'));
 
-    const outboxRes = await fetch(`${baseUrl}/api/email/outbox`, { headers: { Cookie: loginCookie } });
-    assert.equal(outboxRes.status, 200);
-    const outboxJson = await outboxRes.json();
-    assert.equal(outboxJson.emails.length, 1);
+    const resumeHtmlRes = await fetch(`${baseUrl}/api/export/${created.id}/resume-html`, { headers: { Cookie: loginCookie } });
+    assert.equal(resumeHtmlRes.status, 200);
+    const resumeHtmlText = await resumeHtmlRes.text();
+    assert.ok(resumeHtmlText.includes('<!doctype html>'));
+    assert.ok(resumeHtmlText.includes('Jagan T Jiju'));
 
-    // Save encrypted per-user mail sender settings & verify secret is not leaked
-    const saveMailRes = await fetch(`${baseUrl}/api/email/settings`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Cookie: loginCookie },
-      body: JSON.stringify({
-        provider: 'gmail',
-        username: 'jagan@gmail.com',
-        secret: 'abcd efgh ijkl mnop'
-      })
-    });
-    assert.equal(saveMailRes.status, 200);
-
-    const statusMailRes = await fetch(`${baseUrl}/api/email/status`, { headers: { Cookie: loginCookie } });
-    assert.equal(statusMailRes.status, 200);
-    const statusMailJson = await statusMailRes.json();
-    assert.equal(statusMailJson.smtpConfigured, true);
-    assert.equal(statusMailJson.userConfigured, true);
-    assert.equal(statusMailJson.userSettings.secret, undefined);
-
-    const clearMailRes = await fetch(`${baseUrl}/api/email/settings`, {
-      method: 'DELETE',
-      headers: { Cookie: loginCookie }
-    });
-    assert.equal(clearMailRes.status, 200);
+    const mdRes = await fetch(`${baseUrl}/api/export/${created.id}/markdown`, { headers: { Cookie: loginCookie } });
+    assert.equal(mdRes.status, 200);
+    const mdText = await mdRes.text();
+    assert.ok(mdText.includes('# Jagan T Jiju'));
 
     // 9. Public portfolio + visitor contact form + owner inbox
     const pubRes = await fetch(`${baseUrl}/api/public/${created.slug}`);

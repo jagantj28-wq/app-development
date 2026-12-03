@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Printer, Download, ZoomIn, ZoomOut, Mail } from 'lucide-react';
+import { Printer, Download, ZoomIn, ZoomOut } from 'lucide-react';
 import { safeHref } from '../data/defaults.js';
 
-export default function ResumePreview({ profile, onEmailCopy }) {
+export default function ResumePreview({ profile }) {
   const [zoom, setZoom] = useState(0.86);
   const { data, settings } = profile;
   const p = data.personal || {};
@@ -184,12 +184,12 @@ export default function ResumePreview({ profile, onEmailCopy }) {
           <button type="button" className="btn btn-sm" onClick={() => setZoom((z) => Math.min(1.15, +(z + 0.1).toFixed(2)))} aria-label="Zoom in">
             <ZoomIn size={14} aria-hidden="true" />
           </button>
-          <a className="btn btn-sm" href={`/api/export/${encodeURIComponent(profile.id)}/markdown`}>
+          <a className="btn btn-sm" href={`/api/export/${encodeURIComponent(profile.id)}/resume-html`} download>
+            <Download size={14} aria-hidden="true" /> HTML
+          </a>
+          <a className="btn btn-sm" href={`/api/export/${encodeURIComponent(profile.id)}/markdown`} download>
             <Download size={14} aria-hidden="true" /> Markdown
           </a>
-          <button type="button" className="btn btn-sm" onClick={() => onEmailCopy?.('resume')}>
-            <Mail size={14} aria-hidden="true" /> Email Copy
-          </button>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}>
             <Printer size={14} aria-hidden="true" /> Export PDF / Print
           </button>

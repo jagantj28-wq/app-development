@@ -10,7 +10,7 @@ import {
   Settings,
   Plus,
   Copy,
-  Mail,
+  Download,
   LogOut
 } from 'lucide-react';
 
@@ -24,7 +24,7 @@ export default function HeaderBar({
   activeView,
   onChangeView,
   onOpenAiModal,
-  onOpenEmailModal,
+  onOpenDownloadModal,
   onOpenInbox,
   onOpenSettings,
   onSave,
@@ -100,8 +100,8 @@ export default function HeaderBar({
           <Sparkles size={15} aria-hidden="true" /> AI Prompt
         </button>
 
-        <button type="button" className="btn" onClick={() => onOpenEmailModal('both')} title="Send copy to mail">
-          <Mail size={15} aria-hidden="true" /> Email Copy
+        <button type="button" className="btn" onClick={onOpenDownloadModal} title="Download Resume or Portfolio">
+          <Download size={15} aria-hidden="true" /> Download
         </button>
 
         <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving}>

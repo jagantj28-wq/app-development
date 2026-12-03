@@ -39,13 +39,6 @@ export const api = {
   aiAtsAnalyze: (body) => request('/api/ai/ats-analyze', { method: 'POST', body: JSON.stringify(body) }),
   aiCoverLetter: (body) => request('/api/ai/cover-letter', { method: 'POST', body: JSON.stringify(body) }),
 
-  getEmailStatus: () => request('/api/email/status'),
-  saveEmailSettings: (body) => request('/api/email/settings', { method: 'PUT', body: JSON.stringify(body) }),
-  clearEmailSettings: () => request('/api/email/settings', { method: 'DELETE' }),
-  verifyEmailSettings: (body) => request('/api/email/verify', { method: 'POST', body: JSON.stringify(body) }),
-  listOutbox: () => request('/api/email/outbox'),
-  sendEmailCopy: (body) => request('/api/email/send-copy', { method: 'POST', body: JSON.stringify(body) }),
-
   getPublicPortfolio: (slug) => request(`/api/public/${encodeURIComponent(slug)}`),
   sendPublicContact: (slug, body) => request(`/api/public/${encodeURIComponent(slug)}/contact`, { method: 'POST', body: JSON.stringify(body) })
 };

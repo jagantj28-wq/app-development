@@ -1,0 +1,166 @@
+:root {
+  /* Raw light & dark color tokens */
+  --bg-canvas-light: #f4f6fb;
+  --bg-canvas-dark: #070a14;
+
+  --surface-1-light: rgba(255, 255, 255, 0.86);
+  --surface-1-dark: rgba(14, 19, 36, 0.78);
+
+  --surface-2-light: #ffffff;
+  --surface-2-dark: #11182c;
+
+  --surface-subtle-light: #eef2f9;
+  --surface-subtle-dark: #17203a;
+
+  --text-primary-light: #0f172a;
+  --text-primary-dark: #f1f5f9;
+
+  --text-muted-light: #475569;
+  --text-muted-dark: #94a3b8;
+
+  --border-light: rgba(15, 23, 42, 0.13);
+  --border-dark: rgba(148, 163, 184, 0.22);
+
+  --border-strong-light: #64748b;
+  --border-strong-dark: #94a3b8;
+
+  --brand-light: #4f46e5;
+  --brand-dark: #818cf8;
+  --brand-text-light: #ffffff;
+  --brand-text-dark: #0b1020;
+
+  --danger-light: #b91c1c;
+  --danger-dark: #f87171;
+  --danger-bg-light: #fef2f2;
+  --danger-bg-dark: rgba(127, 29, 29, 0.28);
+
+  --success-light: #15803d;
+  --success-dark: #4ade80;
+
+  /* Default light tokens (fallback when light-dark() is unsupported) */
+  --bg-canvas: var(--bg-canvas-light);
+  --surface-1: var(--surface-1-light);
+  --surface-2: var(--surface-2-light);
+  --surface-subtle: var(--surface-subtle-light);
+  --text-primary: var(--text-primary-light);
+  --text-muted: var(--text-muted-light);
+  --border-color: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --brand: var(--brand-light);
+  --brand-text: var(--brand-text-light);
+  --danger: var(--danger-light);
+  --danger-bg: var(--danger-bg-light);
+  --success: var(--success-light);
+  --scrollbar-track: #e2e8f0;
+  --scrollbar-thumb: #64748b;
+
+  /* MANDATORY: Keep base root declaration as light dark */
+  color-scheme: light dark;
+
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --surface-1: var(--surface-1-dark);
+    --surface-2: var(--surface-2-dark);
+    --surface-subtle: var(--surface-subtle-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-muted: var(--text-muted-dark);
+    --border-color: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --brand: var(--brand-dark);
+    --brand-text: var(--brand-text-dark);
+    --danger: var(--danger-dark);
+    --danger-bg: var(--danger-bg-dark);
+    --success: var(--success-dark);
+    --scrollbar-track: #0f172a;
+    --scrollbar-thumb: #64748b;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --surface-1: light-dark(var(--surface-1-light), var(--surface-1-dark));
+    --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+    --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --border-color: light-dark(var(--border-light), var(--border-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --brand: light-dark(var(--brand-light), var(--brand-dark));
+    --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+    --danger-bg: light-dark(var(--danger-bg-light), var(--danger-bg-dark));
+    --success: light-dark(var(--success-light), var(--success-dark));
+    --scrollbar-track: light-dark(#e2e8f0, #0f172a);
+    --scrollbar-thumb: light-dark(#64748b, #94a3b8);
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  accent-color: var(--brand);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+}
+
+/* Visually hidden utility (accessible to screen readers; visible on focus for skip links) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 9999;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  background: var(--brand);
+  color: var(--brand-text);
+  font-weight: 700;
+  text-decoration: none;
+  outline: 3px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+:where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --border-color: CanvasText;
+    --border-strong: CanvasText;
+    --brand: Highlight;
+    --brand-text: HighlightText;
+  }
+  .glass-panel,
+  .editor-card,
+  dialog {
+    border: 1px solid CanvasText !important;
+  }
+}

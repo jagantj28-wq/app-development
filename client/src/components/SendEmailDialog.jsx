@@ -95,6 +95,10 @@ export default function SendEmailDialog({
     ? `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(result.subject)}&body=${encodeURIComponent(result.textBody.slice(0, 1800))}`
     : '';
 
+  const gmailComposeHref = result
+    ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipientEmail)}&su=${encodeURIComponent(result.subject)}&body=${encodeURIComponent(result.textBody.slice(0, 1800))}`
+    : '';
+
   return (
     <dialog ref={dialogRef} closedby="any" aria-labelledby="send-email-title">
       <div className="dialog-shell">
@@ -178,8 +182,11 @@ export default function SendEmailDialog({
                     {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                     {copied ? 'Copied' : 'Copy Text'}
                   </button>
-                  <a className="btn btn-sm btn-primary" href={mailtoHref}>
-                    <ExternalLink size={13} aria-hidden="true" /> Open in Email App
+                  <a className="btn btn-sm" href={mailtoHref}>
+                    <ExternalLink size={13} aria-hidden="true" /> Email App
+                  </a>
+                  <a className="btn btn-sm btn-primary" href={gmailComposeHref} target="_blank" rel="noopener noreferrer">
+                    <Mail size={13} aria-hidden="true" /> Send via Gmail
                   </a>
                 </div>
               </div>

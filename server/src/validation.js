@@ -195,3 +195,28 @@ export const aiCoverLetterSchema = z.object({
   provider: z.enum(['auto', 'builtin', 'gemini', 'openai']).optional().default('auto'),
   apiKey: z.string().trim().max(300).optional().default('')
 });
+
+export const signupSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(120),
+  email: z.string().trim().email('Enter a valid email address').max(160),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128)
+    .regex(/(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_])/, 'Password needs uppercase, lowercase, number, and special character')
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').max(160),
+  password: z.string().min(1, 'Password is required').max(128)
+});
+
+export const sendCopyEmailSchema = z.object({
+  profileId: z.string().min(1).max(64),
+  recipientEmail: z.string().trim().email('Enter a valid recipient email').max(160),
+  kind: z.enum(['resume', 'portfolio', 'both']).default('both'),
+  subject: z.string().trim().max(180).optional().default(''),
+  personalNote: z.string().trim().max(1500).optional().default(''),
+  baseUrl: z.string().trim().max(300).optional().default('')
+});
+

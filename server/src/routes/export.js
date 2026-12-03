@@ -305,7 +305,7 @@ export function createExportRouter(db) {
   const router = Router();
 
   router.get('/:id/html', (req, res) => {
-    const row = db.prepare('SELECT * FROM profiles WHERE id = ?').get(req.params.id);
+    const row = db.prepare('SELECT * FROM profiles WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
     if (!row) return res.status(404).json({ error: 'Profile not found' });
     const profile = serializeProfileRow(row);
     const html = renderStandalonePortfolioHtml(profile);
@@ -315,7 +315,7 @@ export function createExportRouter(db) {
   });
 
   router.get('/:id/markdown', (req, res) => {
-    const row = db.prepare('SELECT * FROM profiles WHERE id = ?').get(req.params.id);
+    const row = db.prepare('SELECT * FROM profiles WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
     if (!row) return res.status(404).json({ error: 'Profile not found' });
     const profile = serializeProfileRow(row);
     const md = renderResumeMarkdown(profile);

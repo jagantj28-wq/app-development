@@ -1,33 +1,33 @@
 :root {
-  /* Raw light & dark color tokens */
-  --bg-canvas-light: #f4f6fb;
-  --bg-canvas-dark: #070a14;
+  /* Refined executive light & dark color tokens */
+  --bg-canvas-light: #f3f5fa;
+  --bg-canvas-dark: #060913;
 
-  --surface-1-light: rgba(255, 255, 255, 0.86);
-  --surface-1-dark: rgba(14, 19, 36, 0.78);
+  --surface-1-light: rgba(255, 255, 255, 0.88);
+  --surface-1-dark: rgba(13, 19, 34, 0.82);
 
   --surface-2-light: #ffffff;
-  --surface-2-dark: #11182c;
+  --surface-2-dark: #0f1629;
 
-  --surface-subtle-light: #eef2f9;
-  --surface-subtle-dark: #17203a;
+  --surface-subtle-light: #eaeff8;
+  --surface-subtle-dark: #161f36;
 
-  --text-primary-light: #0f172a;
+  --text-primary-light: #0b1222;
   --text-primary-dark: #f1f5f9;
 
   --text-muted-light: #475569;
   --text-muted-dark: #94a3b8;
 
-  --border-light: rgba(15, 23, 42, 0.13);
-  --border-dark: rgba(148, 163, 184, 0.22);
+  --border-light: rgba(15, 23, 42, 0.12);
+  --border-dark: rgba(148, 163, 184, 0.2);
 
   --border-strong-light: #64748b;
-  --border-strong-dark: #94a3b8;
+  --border-strong-dark: #64748b;
 
-  --brand-light: #4f46e5;
-  --brand-dark: #818cf8;
+  --brand-light: #2563eb;
+  --brand-dark: #60a5fa;
   --brand-text-light: #ffffff;
-  --brand-text-dark: #0b1020;
+  --brand-text-dark: #061024;
 
   --danger-light: #b91c1c;
   --danger-dark: #f87171;
@@ -71,8 +71,8 @@
     --danger: var(--danger-dark);
     --danger-bg: var(--danger-bg-dark);
     --success: var(--success-dark);
-    --scrollbar-track: #0f172a;
-    --scrollbar-thumb: #64748b;
+    --scrollbar-track: #0b1120;
+    --scrollbar-thumb: #475569;
   }
 
   @supports (color: light-dark(white, black)) {
@@ -89,8 +89,8 @@
     --danger: light-dark(var(--danger-light), var(--danger-dark));
     --danger-bg: light-dark(var(--danger-bg-light), var(--danger-bg-dark));
     --success: light-dark(var(--success-light), var(--success-dark));
-    --scrollbar-track: light-dark(#e2e8f0, #0f172a);
-    --scrollbar-thumb: light-dark(#64748b, #94a3b8);
+    --scrollbar-track: light-dark(#e2e8f0, #0b1120);
+    --scrollbar-thumb: light-dark(#64748b, #475569);
   }
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -118,7 +118,6 @@
   }
 }
 
-/* Visually hidden utility (accessible to screen readers; visible on focus for skip links) */
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
   clip-path: inset(50%) !important;

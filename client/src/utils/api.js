@@ -1,5 +1,6 @@
 async function request(path, options = {}) {
   const res = await fetch(path, {
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers || {})
@@ -17,9 +18,16 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getMe: () => request('/api/auth/me'),
+  signup: (body) => request('/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body) => request('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  loginDemo: () => request('/api/auth/demo', { method: 'POST' }),
+  logout: () => request('/api/auth/logout', { method: 'POST' }),
+
   getAiStatus: () => request('/api/ai/status'),
   listProfiles: () => request('/api/profiles'),
   createProfile: (body) => request('/api/profiles', { method: 'POST', body: JSON.stringify(body) }),
+  loadExamplePreset: (preset) => request(`/api/profiles/example/${encodeURIComponent(preset)}`, { method: 'POST' }),
   updateProfile: (id, body) => request(`/api/profiles/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteProfile: (id) => request(`/api/profiles/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   duplicateProfile: (id) => request(`/api/profiles/${encodeURIComponent(id)}/duplicate`, { method: 'POST' }),
@@ -32,6 +40,10 @@ export const api = {
   aiEnhanceBullet: (body) => request('/api/ai/enhance-bullet', { method: 'POST', body: JSON.stringify(body) }),
   aiAtsAnalyze: (body) => request('/api/ai/ats-analyze', { method: 'POST', body: JSON.stringify(body) }),
   aiCoverLetter: (body) => request('/api/ai/cover-letter', { method: 'POST', body: JSON.stringify(body) }),
+
+  getEmailStatus: () => request('/api/email/status'),
+  listOutbox: () => request('/api/email/outbox'),
+  sendEmailCopy: (body) => request('/api/email/send-copy', { method: 'POST', body: JSON.stringify(body) }),
 
   getPublicPortfolio: (slug) => request(`/api/public/${encodeURIComponent(slug)}`),
   sendPublicContact: (slug, body) => request(`/api/public/${encodeURIComponent(slug)}/contact`, { method: 'POST', body: JSON.stringify(body) })

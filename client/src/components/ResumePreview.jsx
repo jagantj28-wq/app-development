@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Printer, Download, ZoomIn, ZoomOut } from 'lucide-react';
+import { Printer, Download, ZoomIn, ZoomOut, Mail } from 'lucide-react';
 import { safeHref } from '../data/defaults.js';
 
-export default function ResumePreview({ profile }) {
+export default function ResumePreview({ profile, onEmailCopy }) {
   const [zoom, setZoom] = useState(0.86);
   const { data, settings } = profile;
   const p = data.personal || {};
@@ -187,6 +187,9 @@ export default function ResumePreview({ profile }) {
           <a className="btn btn-sm" href={`/api/export/${encodeURIComponent(profile.id)}/markdown`}>
             <Download size={14} aria-hidden="true" /> Markdown
           </a>
+          <button type="button" className="btn btn-sm" onClick={() => onEmailCopy?.('resume')}>
+            <Mail size={14} aria-hidden="true" /> Email Copy
+          </button>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}>
             <Printer size={14} aria-hidden="true" /> Export PDF / Print
           </button>

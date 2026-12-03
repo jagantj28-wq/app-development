@@ -5,10 +5,13 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initDatabase } from './db.js';
+import { attachUser, requireAuth } from './auth.js';
+import { createAuthRouter } from './routes/auth.js';
 import { createProfilesRouter } from './routes/profiles.js';
 import { createAiRouter } from './routes/ai.js';
 import { createPublicRouter } from './routes/public.js';
 import { createExportRouter } from './routes/export.js';
+import { createEmailRouter } from './routes/email.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const clientDistDir = resolve(__dirname, '../../client/dist');
@@ -25,17 +28,20 @@ export function createApp({ dbPath } = {}) {
     next();
   });
 
-  app.use(cors());
+  app.use(cors({ origin: true, credentials: true }));
   app.use(express.json({ limit: '2mb' }));
+  app.use(attachUser(db));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'folioforge-ai', timestamp: new Date().toISOString() });
   });
 
-  app.use('/api/profiles', createProfilesRouter(db));
-  app.use('/api/ai', createAiRouter(db));
+  app.use('/api/auth', createAuthRouter(db));
   app.use('/api/public', createPublicRouter(db));
-  app.use('/api/export', createExportRouter(db));
+  app.use('/api/profiles', requireAuth, createProfilesRouter(db));
+  app.use('/api/ai', requireAuth, createAiRouter(db));
+  app.use('/api/export', requireAuth, createExportRouter(db));
+  app.use('/api/email', requireAuth, createEmailRouter(db));
 
   if (existsSync(clientDistDir)) {
     app.use(express.static(clientDistDir));

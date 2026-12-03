@@ -5,12 +5,14 @@ import { createBlankProfile } from './data/defaults.js';
 import { initAccessibleFormValidation } from './utils/ariaSync.js';
 import { checkBrowserPromptApi } from './utils/browserAi.js';
 import AmbientBackground from './components/AmbientBackground.jsx';
+import AuthPage from './components/AuthPage.jsx';
 import HeaderBar from './components/HeaderBar.jsx';
 import ResumeEditor from './components/ResumeEditor.jsx';
 import ResumePreview from './components/ResumePreview.jsx';
 import PortfolioPreview from './components/PortfolioPreview.jsx';
 import AtsOptimizerPanel from './components/AtsOptimizerPanel.jsx';
 import AiStudioModal from './components/AiStudioModal.jsx';
+import SendEmailDialog from './components/SendEmailDialog.jsx';
 import InboxDialog from './components/InboxDialog.jsx';
 import SettingsDialog from './components/SettingsDialog.jsx';
 import PublicPortfolioPage from './components/PublicPortfolioPage.jsx';
@@ -21,6 +23,14 @@ function getStoredColorScheme() {
     return val === 'light' || val === 'dark' ? val : 'system';
   } catch {
     return 'system';
+  }
+}
+
+function getStoredStudioBg() {
+  try {
+    return localStorage.getItem('studio-bg') || 'midnight-cobalt';
+  } catch {
+    return 'midnight-cobalt';
   }
 }
 
@@ -41,10 +51,14 @@ export default function App() {
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
   );
   const [colorSchemePref, setColorSchemePref] = useState(getStoredColorScheme);
+  const [studioBg, setStudioBg] = useState(getStoredStudioBg);
+
+  const [authChecking, setAuthChecking] = useState(!publicMatch);
+  const [user, setUser] = useState(null);
 
   const [profiles, setProfiles] = useState([]);
   const [activeProfile, setActiveProfile] = useState(null);
-  const [loading, setLoading] = useState(!publicMatch);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [activeView, setActiveView] = useState('resume');
@@ -54,6 +68,7 @@ export default function App() {
   const [enhancingKey, setEnhancingKey] = useState('');
 
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [emailModalState, setEmailModalState] = useState({ open: false, kind: 'both' });
   const [inboxOpen, setInboxOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -64,9 +79,7 @@ export default function App() {
   const [sessionApiKey, setSessionApiKey] = useState('');
   const [toast, setToast] = useState('');
 
-  const notify = useCallback((msg) => {
-    setToast(msg);
-  }, []);
+  const notify = useCallback((msg) => setToast(msg), []);
 
   useEffect(() => {
     if (!toast) return;
@@ -74,7 +87,6 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Keep system preference listener and cross-tab storage sync per dark-mode-toggle guidance
   useEffect(() => {
     applyColorSchemeMeta(colorSchemePref);
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -105,11 +117,19 @@ export default function App() {
         localStorage.removeItem('color-scheme');
       }
     } catch {
-      // Ignore storage errors in restricted contexts
+      // Ignore storage errors
     }
   }, []);
 
-  // Two-state header toggle: selects opposite of currently rendered scheme, reverts to system if target matches OS
+  const handleChangeStudioBg = useCallback((nextBg) => {
+    setStudioBg(nextBg);
+    try {
+      localStorage.setItem('studio-bg', nextBg);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const handleToggleColorScheme = useCallback(() => {
     const sysScheme = systemDark ? 'dark' : 'light';
     const currentRendered = colorSchemePref === 'system' ? sysScheme : colorSchemePref;
@@ -117,10 +137,9 @@ export default function App() {
     setColorScheme(target === sysScheme ? 'system' : target);
   }, [colorSchemePref, systemDark, setColorScheme]);
 
-  // Accessible :user-invalid + aria-invalid syncing
   useEffect(() => {
     return initAccessibleFormValidation(document);
-  }, []);
+  }, [user]);
 
   const refreshInboxAndVersions = useCallback(async (profileId) => {
     if (!profileId) return;
@@ -136,35 +155,87 @@ export default function App() {
     }
   }, []);
 
+  const loadWorkspace = useCallback(async () => {
+    setLoadingWorkspace(true);
+    try {
+      const [listRes, statusRes, browserRes] = await Promise.all([
+        api.listProfiles(),
+        api.getAiStatus(),
+        checkBrowserPromptApi()
+      ]);
+      const list = listRes.profiles || [];
+      setProfiles(list);
+      if (list.length > 0) {
+        setActiveProfile(list[0]);
+        refreshInboxAndVersions(list[0].id);
+      } else {
+        setActiveProfile(null);
+      }
+      setAiStatus(statusRes);
+      setBrowserAiAvailable(browserRes.available);
+    } catch (err) {
+      notify(err.message);
+    } finally {
+      setLoadingWorkspace(false);
+    }
+  }, [notify, refreshInboxAndVersions]);
+
   useEffect(() => {
     if (publicMatch) return;
     let active = true;
-    Promise.all([api.listProfiles(), api.getAiStatus(), checkBrowserPromptApi()])
-      .then(([listRes, statusRes, browserRes]) => {
+    api.getMe()
+      .then((res) => {
         if (!active) return;
-        const list = listRes.profiles || [];
-        setProfiles(list);
-        if (list.length > 0) {
-          setActiveProfile(list[0]);
-          refreshInboxAndVersions(list[0].id);
+        setUser(res.user);
+        setAuthChecking(false);
+        if (res.user) {
+          loadWorkspace();
         }
-        setAiStatus(statusRes);
-        setBrowserAiAvailable(browserRes.available);
-        setLoading(false);
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        notify(err.message);
-        setLoading(false);
+        setAuthChecking(false);
       });
     return () => {
       active = false;
     };
-  }, [publicMatch, notify, refreshInboxAndVersions]);
+  }, [publicMatch, loadWorkspace]);
 
   if (publicMatch) {
     return <PublicPortfolioPage slug={publicMatch} />;
   }
+
+  if (authChecking) {
+    return (
+      <div className="app-shell">
+        <AmbientBackground studioBg={studioBg} />
+        <main style={{ padding: '4rem 1.5rem', textAlign: 'center' }}>
+          <p>Loading FolioForge AI...</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AuthPage
+        studioBg={studioBg}
+        onToggleColorScheme={handleToggleColorScheme}
+        onAuthenticated={(loggedInUser) => {
+          setUser(loggedInUser);
+          loadWorkspace();
+        }}
+      />
+    );
+  }
+
+  const handleLogout = async () => {
+    await api.logout();
+    setUser(null);
+    setProfiles([]);
+    setActiveProfile(null);
+    setDirty(false);
+  };
 
   const handleSelectProfile = (id) => {
     const found = profiles.find((p) => p.id === id);
@@ -206,12 +277,27 @@ export default function App() {
   const handleNewBlank = async () => {
     try {
       const blank = createBlankProfile();
+      blank.data.personal.fullName = user.fullName || blank.data.personal.fullName;
+      blank.data.personal.email = user.email || blank.data.personal.email;
       const res = await api.createProfile(blank);
       setProfiles((prev) => [res.profile, ...prev]);
       setActiveProfile(res.profile);
       setDirty(false);
       refreshInboxAndVersions(res.profile.id);
       notify('Created new blank workspace.');
+    } catch (err) {
+      notify(err.message);
+    }
+  };
+
+  const handleLoadExample = async (preset) => {
+    try {
+      const res = await api.loadExamplePreset(preset);
+      setProfiles((prev) => [res.profile, ...prev]);
+      setActiveProfile(res.profile);
+      setDirty(false);
+      refreshInboxAndVersions(res.profile.id);
+      notify(`Loaded "${preset}" example template.`);
     } catch (err) {
       notify(err.message);
     }
@@ -381,23 +467,27 @@ export default function App() {
         Skip to workspace
       </a>
 
-      <AmbientBackground />
+      <AmbientBackground studioBg={studioBg} />
 
       <HeaderBar
+        user={user}
         profiles={profiles}
         activeProfileId={activeProfile?.id}
         onSelectProfile={handleSelectProfile}
         onNewBlank={handleNewBlank}
         onDuplicate={handleDuplicate}
+        onLoadExample={handleLoadExample}
         activeView={activeView}
         onChangeView={setActiveView}
         onOpenAiModal={() => setAiModalOpen(true)}
+        onOpenEmailModal={(kind) => setEmailModalState({ open: true, kind })}
         onOpenInbox={() => {
           refreshInboxAndVersions(activeProfile?.id);
           setInboxOpen(true);
         }}
         onOpenSettings={() => setSettingsOpen(true)}
         onSave={() => handleSave()}
+        onLogout={handleLogout}
         saving={saving}
         dirty={dirty}
         onToggleColorScheme={handleToggleColorScheme}
@@ -420,7 +510,7 @@ export default function App() {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault();
             }}
-            placeholder="e.g. I'm Alex, full-stack dev skilled in React, Node.js, Python, built an AI analytics app..."
+            placeholder={`e.g. I'm ${user.fullName}, skilled in React, Node.js, Python, built an AI app...`}
           />
           <button type="submit" className="btn btn-ai" disabled={aiGenerating}>
             <Sparkles size={15} aria-hidden="true" />
@@ -433,9 +523,9 @@ export default function App() {
       </section>
 
       <main id="main-workspace" tabIndex={-1} className="workspace-grid">
-        {loading || !activeProfile ? (
+        {loadingWorkspace || !activeProfile ? (
           <div className="glass-panel" style={{ gridColumn: '1 / -1', padding: '3rem', textAlign: 'center' }}>
-            Loading FolioForge AI Studio...
+            Loading your workspace...
           </div>
         ) : (
           <>
@@ -447,10 +537,16 @@ export default function App() {
             />
 
             <section className="glass-panel preview-pane" aria-label="Live preview and optimization workspace">
-              {activeView === 'resume' && <ResumePreview profile={activeProfile} />}
+              {activeView === 'resume' && (
+                <ResumePreview
+                  profile={activeProfile}
+                  onEmailCopy={(kind) => setEmailModalState({ open: true, kind })}
+                />
+              )}
               {activeView === 'portfolio' && (
                 <PortfolioPreview
                   profile={activeProfile}
+                  onEmailCopy={(kind) => setEmailModalState({ open: true, kind })}
                   onChangeBackground={(bg) =>
                     handleChangeProfile({
                       ...activeProfile,
@@ -485,6 +581,14 @@ export default function App() {
             aiStatus={aiStatus}
             sessionApiKey={sessionApiKey}
           />
+          <SendEmailDialog
+            open={emailModalState.open}
+            defaultKind={emailModalState.kind}
+            onClose={() => setEmailModalState((s) => ({ ...s, open: false }))}
+            profile={activeProfile}
+            user={user}
+            onNotify={notify}
+          />
           <InboxDialog
             open={inboxOpen}
             onClose={() => setInboxOpen(false)}
@@ -501,6 +605,8 @@ export default function App() {
             colorSchemePref={colorSchemePref}
             systemScheme={systemDark ? 'dark' : 'light'}
             onSetColorScheme={setColorScheme}
+            studioBg={studioBg}
+            onChangeStudioBg={handleChangeStudioBg}
             sessionApiKey={sessionApiKey}
             onChangeSessionApiKey={setSessionApiKey}
             browserAiAvailable={browserAiAvailable}

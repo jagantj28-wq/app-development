@@ -3,13 +3,137 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { hashPassword } from './auth.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const defaultDbPath = resolve(__dirname, '../data/folioforge.db');
 
+export const DEMO_USER = {
+  id: 'demo-user',
+  fullName: 'Alex Rivera',
+  email: 'demo@folioforge.ai'
+};
+
+export function createPersonalStarterProfile({ fullName = 'Your Name', email = '' } = {}) {
+  const safeName = fullName.trim() || 'Your Name';
+  return {
+    title: `${safeName} — Resume & Portfolio`,
+    published: true,
+    data: {
+      personal: {
+        fullName: safeName,
+        headline: 'Your Target Role (e.g. Software Engineer)',
+        email,
+        phone: '',
+        location: 'City, Country (or Remote)',
+        website: '',
+        github: '',
+        linkedin: '',
+        avatarUrl: '',
+        availability: 'Open to Opportunities'
+      },
+      summary:
+        'Write a crisp 2–3 sentence summary—or use the AI Prompt bar above to generate your full resume and portfolio automatically from a quick description.',
+      portfolio: {
+        heroTagline: 'Designing and building reliable digital products with clarity and craft.',
+        aboutNarrative:
+          'Share your background, engineering or creative focus, and the problems you love solving.',
+        ctaLabel: 'Get in touch',
+        stats: [
+          { label: 'Focus', value: 'Full-Stack' },
+          { label: 'Availability', value: 'Immediate' }
+        ],
+        testimonials: [],
+        showSections: {
+          hero: true,
+          stats: true,
+          about: true,
+          projects: true,
+          experience: true,
+          skills: true,
+          testimonials: true,
+          contact: true
+        }
+      },
+      experience: [
+        {
+          id: randomUUID(),
+          role: 'Your Latest Role',
+          company: 'Company or Team',
+          location: 'Remote',
+          startDate: '2024-01',
+          endDate: 'Present',
+          current: true,
+          bullets: [
+            'Describe a key achievement and click "AI Quantify" to polish it with impact metrics.'
+          ]
+        }
+      ],
+      education: [
+        {
+          id: randomUUID(),
+          institution: 'Your University / Institute',
+          degree: 'Degree / Program',
+          field: 'Field of Study',
+          location: '',
+          startDate: '2021-08',
+          endDate: '2025-05',
+          gpa: '',
+          highlights: ''
+        }
+      ],
+      projects: [
+        {
+          id: randomUUID(),
+          name: 'Featured Project',
+          role: 'Creator',
+          tagline: 'One-line summary of what it does',
+          description: 'Explain the architecture, challenges solved, and outcome.',
+          techStack: ['React', 'Node.js', 'SQL'],
+          liveUrl: '',
+          repoUrl: '',
+          impact: 'Add measurable impact here.',
+          featured: true
+        }
+      ],
+      skills: [
+        { id: randomUUID(), category: 'Core Skills', items: ['JavaScript', 'React', 'Node.js', 'SQL'] }
+      ],
+      certifications: [],
+      awards: [],
+      publications: [],
+      volunteer: [],
+      languages: [{ id: randomUUID(), language: 'English', proficiency: 'Fluent' }],
+      sectionOrder: [
+        'summary',
+        'experience',
+        'projects',
+        'skills',
+        'education',
+        'certifications',
+        'awards',
+        'publications',
+        'volunteer',
+        'languages'
+      ],
+      hiddenSections: []
+    },
+    settings: {
+      resumeTemplate: 'executive',
+      portfolioBackground: 'aurora-mesh',
+      portfolioLayout: 'spotlight',
+      accentColor: '#3b82f6',
+      fontPair: 'modern-sans',
+      paperSize: 'A4',
+      density: 'balanced'
+    }
+  };
+}
+
 export function createSampleProfile() {
   return {
     id: 'demo-alex-rivera',
+    userId: DEMO_USER.id,
     title: 'Alex Rivera — Staff Full-Stack & AI Engineer',
     slug: 'alex-rivera',
     published: true,
@@ -249,12 +373,50 @@ export function createSampleProfile() {
       resumeTemplate: 'executive',
       portfolioBackground: 'aurora-mesh',
       portfolioLayout: 'spotlight',
-      accentColor: '#6366f1',
+      accentColor: '#3b82f6',
       fontPair: 'modern-sans',
       paperSize: 'A4',
       density: 'balanced'
     }
   };
+}
+
+export function createPresetExample(preset, user) {
+  if (preset === 'basic') {
+    return createPersonalStarterProfile({
+      fullName: user?.fullName || 'Sam Carter',
+      email: user?.email || 'sam@example.com'
+    });
+  }
+  if (preset === 'designer') {
+    const sample = createSampleProfile();
+    sample.title = `${user?.fullName || 'Maya Lin'} — Product Designer (Example)`;
+    sample.data.personal.fullName = user?.fullName || 'Maya Lin';
+    sample.data.personal.email = user?.email || 'maya.lin@example.dev';
+    sample.data.personal.headline = 'Lead Product & Systems Designer';
+    sample.data.summary =
+      'Product designer with 6+ years crafting accessible SaaS workspaces, multi-brand design systems, and data-rich creative tools. Led checkout and onboarding redesigns increasing activation by 34%.';
+    sample.data.skills = [
+      { id: randomUUID(), category: 'Design & Craft', items: ['Figma', 'Design Systems', 'Prototyping', 'UX Research', 'Typography'] },
+      { id: randomUUID(), category: 'Frontend', items: ['HTML5', 'CSS Grid/Flex', 'Accessibility (WCAG)', 'Motion Design'] }
+    ];
+    sample.settings = {
+      resumeTemplate: 'creative-studio',
+      portfolioBackground: 'solaris-warm',
+      portfolioLayout: 'editorial',
+      accentColor: '#e11d48',
+      fontPair: 'editorial-serif',
+      paperSize: 'A4',
+      density: 'balanced'
+    };
+    return sample;
+  }
+
+  const sample = createSampleProfile();
+  sample.title = `${user?.fullName || 'Alex Rivera'} — Senior Engineer (Example)`;
+  if (user?.fullName) sample.data.personal.fullName = user.fullName;
+  if (user?.email) sample.data.personal.email = user.email;
+  return sample;
 }
 
 export function initDatabase(dbPath = defaultDbPath) {
@@ -267,8 +429,17 @@ export function initDatabase(dbPath = defaultDbPath) {
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
 
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      full_name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS profiles (
       id TEXT PRIMARY KEY,
+      user_id TEXT,
       title TEXT NOT NULL,
       slug TEXT UNIQUE NOT NULL,
       published INTEGER NOT NULL DEFAULT 1,
@@ -300,6 +471,20 @@ export function initDatabase(dbPath = defaultDbPath) {
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS sent_emails (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      profile_id TEXT NOT NULL,
+      recipient_email TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      html_body TEXT NOT NULL,
+      text_body TEXT NOT NULL,
+      delivery_mode TEXT NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS ai_history (
       id TEXT PRIMARY KEY,
       action TEXT NOT NULL,
@@ -309,15 +494,33 @@ export function initDatabase(dbPath = defaultDbPath) {
     );
   `);
 
+  // Safe migration if upgrading an older profiles table without user_id
+  const cols = db.prepare('PRAGMA table_info(profiles)').all();
+  if (!cols.some((c) => c.name === 'user_id')) {
+    db.exec('ALTER TABLE profiles ADD COLUMN user_id TEXT');
+  }
+
+  const now = new Date().toISOString();
+  const demoExists = db.prepare('SELECT id FROM users WHERE id = ?').get(DEMO_USER.id);
+  if (!demoExists) {
+    db.prepare(`
+      INSERT INTO users (id, full_name, email, password_hash, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(DEMO_USER.id, DEMO_USER.fullName, DEMO_USER.email, hashPassword('DemoPass!2026'), now);
+  }
+
+  // Assign any legacy unowned profiles to demo-user
+  db.prepare('UPDATE profiles SET user_id = ? WHERE user_id IS NULL').run(DEMO_USER.id);
+
   const countRow = db.prepare('SELECT COUNT(*) AS count FROM profiles').get();
   if (countRow.count === 0) {
     const sample = createSampleProfile();
-    const now = new Date().toISOString();
     db.prepare(`
-      INSERT INTO profiles (id, title, slug, published, views, data_json, settings_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO profiles (id, user_id, title, slug, published, views, data_json, settings_json, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       sample.id,
+      DEMO_USER.id,
       sample.title,
       sample.slug,
       sample.published ? 1 : 0,
@@ -334,7 +537,7 @@ export function initDatabase(dbPath = defaultDbPath) {
     `).run(
       randomUUID(),
       sample.id,
-      'Initial Starter Showcase',
+      'Initial Showcase Example',
       JSON.stringify(sample.data),
       JSON.stringify(sample.settings),
       now
@@ -348,6 +551,7 @@ export function serializeProfileRow(row) {
   if (!row) return null;
   return {
     id: row.id,
+    userId: row.user_id,
     title: row.title,
     slug: row.slug,
     published: Boolean(row.published),

@@ -254,8 +254,8 @@ export async function dispatchCopyEmail({ recipientEmail, payload, userConfig = 
   if (!transport) {
     return {
       deliveryMode: 'outbox-preview',
-      status: 'saved_to_outbox',
-      message: 'Mail sender not configured yet — saved preview to Outbox. Connect Gmail/SMTP or Resend below to send straight to your inbox.'
+      status: 'ready_to_send',
+      message: 'Email copy generated! Use "Open in Email App" or set RESEND_API_KEY on the server for 1-click inbox delivery.'
     };
   }
 
